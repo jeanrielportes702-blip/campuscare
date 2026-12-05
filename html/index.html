@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusCare | Secure Facility Request & Maintenance Management</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+
+  <!-- =========================================================
+       1. AUTHENTICATION PORTAL (LIVE MYSQL & SECURITY CODE FORMAT)
+       ========================================================= -->
+  <div class="auth-wrapper" id="auth-portal">
+    <div class="auth-card">
+      <div class="auth-sidebar">
+        <span style="display:inline-block; background:rgba(255,255,255,0.14); padding:5px 12px; border-radius:999px; font-size:11px; font-weight:700; margin-bottom:16px; width:fit-content;">
+          COLLEGE OF SCIENCE DEPARTMENT
+        </span>
+        <h1>CampusCare</h1>
+        <p>
+          A Web-Based Student Facility Request and Maintenance Management System.
+          Log in or register using your verified security code (e.g., STU-242939, FAC-242939, MNT-242939, ADM-242939).
+        </p>
+      </div>
+
+      <div class="auth-form-area">
+        <div class="auth-tabs" role="tablist">
+          <button type="button" class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">Sign In</button>
+          <button type="button" class="auth-tab" id="tab-signup" onclick="switchAuthTab('signup')">Create Account</button>
+        </div>
+
+        <div id="auth-error-box" class="auth-error hidden"></div>
+
+        <!-- SIGN IN FORM -->
+        <form id="login-form" onsubmit="handleLoginSubmit(event)">
+          <h2 style="font-size:22px; font-weight:800; margin-bottom:6px;">Welcome Back</h2>
+          <p style="font-size:13px; color:var(--text-muted); margin-bottom:16px;">
+            Select your role and enter your Security Code ID or email to sign in.
+          </p>
+
+          <div class="form-group">
+            <label class="form-label" for="login-role">Select Role *</label>
+            <select id="login-role" class="auth-select" onchange="updateLoginPlaceholder(this.value)">
+              <option value="student">Student</option>
+              <option value="faculty">Faculty</option>
+              <option value="maintenance">Maintenance Personnel</option>
+              <option value="admin">Administrator</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="login-identifier">Security Code ID or Email *</label>
+            <input type="text" id="login-identifier" class="auth-input" placeholder="e.g., STU-242939 or student@gmail.com" required />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="login-password">Password *</label>
+            <input type="password" id="login-password" class="auth-input" placeholder="Enter your password" required />
+          </div>
+
+          <button type="submit" class="btn-primary" style="width:100%; padding:14px; font-size:15px; margin-top:8px;">
+            Log In to CampusCare
+          </button>
+        </form>
+
+        <!-- SIGN UP FORM -->
+        <form id="signup-form" class="hidden" onsubmit="handleSignupSubmit(event)">
+          <h2 style="font-size:22px; font-weight:800; margin-bottom:6px;">Register New Account</h2>
+          <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">
+            Enter your official security code ID (e.g., STU-242939).
+          </p>
+
+          <div class="form-group">
+            <label class="form-label" for="signup-role">Select Account Role *</label>
+            <select id="signup-role" class="auth-select" onchange="updateSignupIdHint(this.value)">
+              <option value="student">Student</option>
+              <option value="faculty">Faculty</option>
+              <option value="maintenance">Maintenance Personnel</option>
+              <option value="admin">Administrator</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" id="signup-id-label" for="signup-inst-id">Security Authorization Code *</label>
+            <input type="text" id="signup-inst-id" class="auth-input" placeholder="STU-242939" required />
+            <div class="access-code-hint" id="signup-id-hint">Format: STU- followed by numbers (e.g., STU-242939)</div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="signup-name">Full Name *</label>
+            <input type="text" id="signup-name" class="auth-input" placeholder="e.g., Juan Dela Cruz" required />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="signup-email">Institutional Email *</label>
+            <input type="email" id="signup-email" class="auth-input" placeholder="e.g., student@gmail.com" required />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="signup-dept">Department / Trade Specialty</label>
+            <input type="text" id="signup-dept" class="auth-input" placeholder="e.g., College of Science / Electrical" value="College of Science" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="signup-password">Password (min. 8 characters) *</label>
+            <input type="password" id="signup-password" class="auth-input" minlength="8" placeholder="Create a strong password" required />
+          </div>
+
+          <button type="submit" class="btn-primary" style="width:100%; padding:14px; font-size:15px;">
+            Create Account & Log In
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       2. PROTECTED APPLICATION SHELL
+       ========================================================= -->
+  <div id="app-shell" class="hidden">
+    <header class="navbar">
+      <div class="brand-area">
+        <span class="brand-title">CampusCare</span>
+        <span class="brand-subtitle" id="nav-user-badge">College of Science</span>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span class="role-pill-badge" id="active-role-badge">STUDENT</span>
+      </div>
+
+      <div class="nav-actions">
+        <button class="btn-outline" onclick="openArchitectureModal()">System Info</button>
+        <button class="btn-logout" onclick="logoutUser()">Log Out</button>
+      </div>
+    </header>
+
+    <main class="container" id="dashboard-view">
+      <div class="page-header">
+        <div>
+          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:6px;">
+            <h1 class="page-title" id="dashboard-title" style="margin-bottom:0;">MyRequests</h1>
+            <span class="role-pill-badge" id="dashboard-role-badge" style="font-size:13px; padding:6px 16px;">STUDENT</span>
+          </div>
+          <p class="page-subtitle" id="dashboard-subtitle">Report a facility problem and follow its progress.</p>
+        </div>
+        <button class="btn-primary" id="new-request-btn" onclick="showRequestForm()">+ New Request</button>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-value" id="kpi-total">0</div>
+          <div class="kpi-label">Total</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-value" id="kpi-pending">0</div>
+          <div class="kpi-label">Pending</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-value" id="kpi-assigned">0</div>
+          <div class="kpi-label">Assigned</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-value" id="kpi-progress">0</div>
+          <div class="kpi-label">In Progress</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-value" id="kpi-completed">0</div>
+          <div class="kpi-label">Completed</div>
+        </div>
+      </section>
+
+      <!-- Admin Maintenance Personnel Management Section (Visible ONLY for Admin) -->
+      <section class="admin-panel hidden" id="admin-personnel-section">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div>
+            <h2 style="font-size:18px; font-weight:800; margin-bottom:4px;">Maintenance Personnel Management</h2>
+            <p style="font-size:13px; color:var(--text-muted);">Add new technicians with Maintenance security codes (e.g., MNT-242939) or remove existing staff.</p>
+          </div>
+          <button class="btn-primary" onclick="openAddPersonnelModal()">+ Add New Technician</button>
+        </div>
+        <div class="personnel-grid" id="personnel-cards-container"></div>
+      </section>
+
+      <!-- Requests Feed -->
+      <section class="requests-panel">
+        <div class="filter-bar">
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <input type="text" id="search-input" class="search-input" placeholder="Search room, building, or issue..." oninput="renderRequests()" />
+            <select id="status-filter" class="filter-select" onchange="renderRequests()">
+              <option value="ALL">All Statuses</option>
+              <option value="Submitted">Submitted</option>
+              <option value="Under Review">Under Review</option>
+              <option value="Assigned">Assigned</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Resolved">Resolved</option>
+            </select>
+          </div>
+          <span style="font-size:12px; color:var(--text-muted);" id="api-status-indicator">MySQL Live Connected</span>
+        </div>
+
+        <div id="requests-list"></div>
+      </section>
+    </main>
+
+    <!-- Submit Facility Request View -->
+    <main class="container hidden" id="form-view">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Submit a Facility Request</h1>
+          <p class="page-subtitle">Report a problem on campus. Fields marked * are required.</p>
+        </div>
+        <button class="btn-outline" onclick="showDashboard()">← Back to MyRequests</button>
+      </div>
+
+      <form class="form-card" id="facility-form" onsubmit="submitFacilityRequest(event)">
+        <div class="form-section">
+          <h2 class="section-heading">1. Where is the problem? *</h2>
+          <div class="location-grid">
+            <input type="text" id="input-building" class="sage-input" placeholder="• Building (e.g., Science Bldg)" required />
+            <input type="text" id="input-room" class="sage-input" placeholder="• Room (e.g., Room 204)" required />
+            <input type="text" id="input-spot" class="sage-input" placeholder="• Specific Spot (e.g., near window)" />
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h2 class="section-heading">2. What kind of issue is it? *</h2>
+          <p style="font-size:13px; color:var(--text-muted); margin-bottom:8px;">Category</p>
+          <div class="pill-group" id="category-pills">
+            <button type="button" class="choice-pill" data-val="Plumbing">Plumbing</button>
+            <button type="button" class="choice-pill selected" data-val="Electrical">Electrical</button>
+            <button type="button" class="choice-pill" data-val="Cleanliness">Cleanliness</button>
+            <button type="button" class="choice-pill" data-val="Air Conditioning">Air Conditioning</button>
+            <button type="button" class="choice-pill" data-val="Furniture">Furniture</button>
+            <button type="button" class="choice-pill" data-val="Other">Other</button>
+          </div>
+
+          <p style="font-size:13px; color:var(--text-muted); margin-bottom:8px;">Priority</p>
+          <div class="pill-group" id="priority-pills">
+            <button type="button" class="priority-pill" data-val="Low">
+              <strong>Low</strong>
+              <span>Can wait few days</span>
+            </button>
+            <button type="button" class="priority-pill" data-val="Medium">
+              <strong>Medium</strong>
+              <span>Affects classes</span>
+            </button>
+            <button type="button" class="priority-pill selected" data-val="Urgent">
+              <strong>Urgent</strong>
+              <span>Safety risk or no use</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h2 class="section-heading">3. Details *</h2>
+          <div style="display:grid; grid-template-columns: 1fr auto; gap:20px; align-items:end; flex-wrap:wrap;">
+            <div>
+              <textarea id="input-description" class="details-textarea" placeholder="What happened? When did you notice it?" required></textarea>
+              <div style="margin-top:12px;">
+                <label style="font-size:13px; font-weight:600; color:var(--text-muted);">
+                  Optional Photo Evidence (JPG/PNG/WebP, max 5MB):
+                  <input type="file" id="input-photo" accept="image/jpeg,image/png,image/webp" style="margin-left:8px;" />
+                </label>
+              </div>
+            </div>
+            <button type="submit" class="btn-primary" style="padding:16px 32px; font-size:15px;">Submit Request</button>
+          </div>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <!-- Modals & Toast -->
+  <div class="modal-backdrop" id="info-modal" onclick="if(event.target===this) closeModal()">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h3 id="modal-title" style="font-size:20px; font-weight:800;">Details</h3>
+        <button class="btn-outline" onclick="closeModal()">Close</button>
+      </div>
+      <div id="modal-body" style="font-size:14px; line-height:1.6;"></div>
+    </div>
+  </div>
+
+  <!-- Add Personnel Modal -->
+  <div class="modal-backdrop" id="personnel-modal" onclick="if(event.target===this) closePersonnelModal()">
+    <div class="modal-box" style="max-width:480px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h3 style="font-size:20px; font-weight:800;">Add Maintenance Personnel</h3>
+        <button class="btn-outline" onclick="closePersonnelModal()">Close</button>
+      </div>
+      <form onsubmit="handleAddPersonnelSubmit(event)">
+        <div class="form-group">
+          <label class="form-label">Maintenance Security Code *</label>
+          <input type="text" id="new-tech-id" class="auth-input" placeholder="e.g., MNT-242939" required />
+          <div class="access-code-hint">Format: MNT- followed by numbers (e.g., MNT-242939)</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Full Name *</label>
+          <input type="text" id="new-tech-name" class="auth-input" placeholder="e.g., Engr. Alex Gomez" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Address *</label>
+          <input type="email" id="new-tech-email" class="auth-input" placeholder="e.g., agomez@gmail.com" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Trade Specialty / Department *</label>
+          <input type="text" id="new-tech-dept" class="auth-input" placeholder="e.g., Electrical & HVAC" value="General Maintenance" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Temporary Password *</label>
+          <input type="password" id="new-tech-pass" class="auth-input" minlength="8" placeholder="min. 8 characters" required />
+        </div>
+        <button type="submit" class="btn-primary" style="width:100%; padding:12px; margin-top:8px;">Save Personnel</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="/js/apiClient.js"></script>
+  <script src="/js/uiRenderer.js"></script>
+  <script src="/js/main.js"></script>
+</body>
+</html>
